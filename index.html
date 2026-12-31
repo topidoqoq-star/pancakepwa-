@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#213b30"><meta name="description" content="Стопка — 216 рецептов панкейков. От классических на кефире до несладких с зеленью.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Стопка — каталог панкейков</title>
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/touch.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<script defer src="recipes.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#catalog">К каталогу</a>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="16" cy="10" rx="11" ry="4.8"/><path d="M5 10v4.7c0 2.7 5 4.8 11 4.8s11-2.1 11-4.8V10M5 15v4.6c0 2.7 5 4.9 11 4.9s11-2.2 11-4.9V15M5 20v2.2c0 2.7 5 4.9 11 4.9s11-2.2 11-4.9V20M14.4 8.3l3.5-.6 2 1.5-3.6.7z"/></g></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4.5-7 4.5z" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v4.8l3 2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</defs></svg>
+<header class="sitehead"><div class="shell mast"><a class="brand" href="./index.html" aria-label="Стопка — на главную"><span class="brand-icon"><svg><use href="#i-mark"/></svg></span><span>Стопка<span class="brand-dot">.</span><small>ПАНКЕЙКИ И ТОЧКА</small></span></a><nav aria-label="Главная навигация"><a href="#catalog" id="nav-catalog">Каталог</a><button type="button" class="top-fav" id="favToggle" aria-pressed="false"><svg class="icon"><use href="#i-book"/></svg><span>Избранное</span><b id="favCount" hidden>0</b></button></nav></div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="hero-title">
+ <div class="hero-copy"><div class="eyebrow hero-label"><span></span> КУЛИНАРНЫЙ АЛЬМАНАХ <i>01</i></div>
+ <h1 id="hero-title">Доброе утро<span>!</span><br>Это «Стопка».</h1>
+ <p>Панкейки на каждый день: от пышной классики до стопки с фетой и шпинатом.</p>
+ <a href="#catalog" class="hero-link" id="hero-link">Выбрать рецепт <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+ <div class="hero-art"><img src="art/hero.svg" alt="Рисованная стопка панкейков с маслом и кленовым сиропом" width="650" height="470"><span class="hero-caption">РИС. 01 / КЛАССИКА С СИРОПОМ</span></div>
+</section>
+<section id="catalog" tabindex="-1" class="catalog" aria-labelledby="catalog-title">
+ <div class="catalog-head"><div><div class="eyebrow catalog-label"><span></span> РЕЦЕПТЫ</div><h2 id="catalog-title">Найти свой панкейк</h2></div><div class="edition" id="edition">216 РЕЦЕПТОВ<br><span>В ЭТОМ ВЫПУСКЕ</span></div></div>
+ <div class="toolbar"><form id="searchForm" class="search" role="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" autocomplete="off" placeholder="Рецепт или ингредиент" aria-label="Искать по названию или ингредиентам"><button type="button" id="clearSearch" aria-label="Очистить поиск" hidden><svg class="icon"><use href="#i-close"/></svg></button><kbd id="shortcut" aria-hidden="true">/</kbd></form><label class="sort"><span class="sr-only">Сортировка</span><select id="sort"><option value="editorial">По порядку в выпуске</option><option value="fast">Сначала быстрые</option><option value="az">По названию</option></select></label></div>
+ <div id="filters" class="filters" aria-label="Фильтры"></div>
+ <div id="catalog-content" class="catalog-content"><div class="listing"><p class="range" id="results" role="status" aria-live="polite"></p><div class="grid" id="recipes"></div><nav id="pages" class="pages" aria-label="Страницы каталога"></nav></div><aside id="side" class="side" aria-label="Выбранный рецепт" hidden></aside></div>
+ <noscript><p>Для поиска и просмотра рецептов включите JavaScript. Каталог работает без интернета.</p></noscript>
+</section>
+</main>
+<footer class="shell footer"><div><div class="footer-name">Стопка<span>.</span></div><p>Кулинарный альманах • Выпуск 01</p></div><div class="footlinks"><button type="button" id="install" hidden><svg class="icon"><use href="#i-install"/></svg> Установить</button><a href="#top" id="up">Наверх ↑</a></div></footer>
+<dialog id="recipeDialog" aria-label="Рецепт"><div id="dialogContent"></div></dialog>
+<dialog id="installDialog" aria-labelledby="install-title"><div class="install-body"><button class="circle close" id="closeInstall" type="button" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button><h2 id="install-title">Установить «Стопку»</h2><p>На iPhone или iPad откройте сайт в Safari: «Поделиться» → «На экран Домой». На Android в Chrome и на компьютере в совместимом браузере ищите «Установить приложение» в меню браузера.</p><p>Для установки откройте сайт по HTTPS. После первой загрузки каталог доступен без интернета.</p></div></dialog>
+</body></html>
