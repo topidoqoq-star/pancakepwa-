@@ -21,14 +21,15 @@ const meta=(r,m=1)=>`<span>${icons('clock')} ${r.time} мин</span><span>${piec
 const art=(r,loading)=>`<img src="art/${r.art}.svg" width="520" height="260" alt="" decoding="async"${loading?' loading="lazy"':''}>`;
 const group=r=>r.tags[0]||r.category;
 function card(r){return `<article class="card${view.open===r.id?' is-current':''}" data-id="${r.id}"><figure class="cardimg">${art(r,true)}</figure><div class="card-body"><div class="card-category">${esc(group(r))}</div><h3 class="card-title"><button class="card-button" type="button" data-open="${r.id}">${esc(r.name)}</button></h3><p class="card-desc">${esc(r.description)}</p><div class="meta">${meta(r)}</div></div>${bookmark(r)}</article>`}
-function favorites(){get('favToggle').setAttribute('aria-pressed',String(view.onlyFav));const c=get('favCount');c.textContent=String(saves.size);c.hidden=saves.size===0;}
+function favorites(){get('dockCatalog').setAttribute('aria-pressed',String(!view.onlyFav));get('favToggle').setAttribute('aria-pressed',String(view.onlyFav));const c=get('favCount');c.textContent=String(saves.size);c.hidden=saves.size===0;}
 function render(){
  const terms=norm(view.query).trim().split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
  const found=recipes.filter(r=>(!view.onlyFav||saves.has(r.id))&&(view.filter==='Все'||r.category===view.filter||r.tags.includes(view.filter))&&terms.every(t=>matches(t,index.get(r.id))));
  if(view.sort==='fast')found.sort((a,b)=>a.time-b.time);
  if(view.sort==='az')found.sort((a,b)=>collator.compare(a.name,b.name));
  const total=found.length,max=Math.max(1,Math.ceil(total/pageSize));view.page=Math.min(max,Math.max(1,view.page));const start=(view.page-1)*pageSize;
- get('clearSearch').hidden=!view.query;get('shortcut').hidden=!!view.query;
+ const query=view.query.trim();get('clearSearch').hidden=!view.query;get('removeQuery').hidden=!query;get('removeQuery').textContent=query?`«${query}» ×`:'';get('removeQuery').setAttribute('aria-label','Сбросить поисковый запрос');
+ get('quickHint').textContent=query?(total?`Найдено: ${total}. Нажмите Enter, чтобы открыть результаты.`:'Ничего не найдено. Попробуйте другое слово.'):'Ищите по названию или ингредиентам: например, «кефир черника».';
  if(view.open&&!found.slice(start,start+pageSize).includes(byId.get(view.open)))closeRecipe(false);
  get('catalog-title').textContent=view.onlyFav?'Избранное':'Найти свой панкейк';
  for(const b of get('filters').children)b.setAttribute('aria-pressed',String(b.dataset.filter===view.filter));
@@ -42,11 +43,11 @@ function render(){
 }
 function jump(){get('catalog').scrollIntoView({block:'start'}); get('catalog').focus({preventScroll:true});}
 function reset(fav=false){closeRecipe(false);view.onlyFav=fav;view.query='';view.filter='Все';view.page=1;get('search').value='';render();jump();}
-let focusId=null;
-function closeRecipe(restore=true){if(!view.open&&!dialog.open)return;view.open=null;combo.classList.remove('duo');side.hidden=true;side.replaceChildren();if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}get('dialogContent').replaceChildren();document.body.classList.remove('modal-open');$('.is-current')?.classList.remove('is-current');if(restore&&focusId)document.querySelector(`[data-open="${focusId}"]`)?.focus({preventScroll:true});}
+let focusId=null, openingDaily=false;
+function closeRecipe(restore=true){if(!view.open&&!dialog.open)return;view.open=null;combo.classList.remove('duo');side.hidden=true;side.replaceChildren();if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}get('dialogContent').replaceChildren();document.body.classList.remove('modal-open');$('.is-current')?.classList.remove('is-current');if(restore&&focusId)(openingDaily?$('#daily [data-open]'):document.querySelector(`.listing [data-open="${focusId}"]`))?.focus({preventScroll:true});openingDaily=false;}
 function detail(r){return `<article class="detail"><div class="detail-cover">${art(r,false)}</div><div class="detail-actions">${bookmark(r)}<button type="button" class="circle close" data-close aria-label="Закрыть рецепт">${icons('close')}</button></div><div class="detail-main"><div class="card-category">${esc([r.category,...r.tags].join(' · '))}</div><h2 tabindex="-1" data-heading>${esc(r.short)}</h2>${r.short===r.base?'':`<p class="base-name">${esc(r.base)}</p>`}<p class="base-name">${esc(r.description)}</p><div class="meta">${meta(r,view.mult)}</div><div class="detail-cols"><div><h3>Ингредиенты</h3><div class="batches" aria-label="Множитель порции">${[.5,1,2].map(n=>`<button type="button" class="small-button" data-mult="${n}" aria-pressed="${n===view.mult}">${num.format(n)}×</button>`).join('')}</div><ul class="ingredients">${r.ingredients.map(([name,quantity,unit])=>`<li><span>${esc(name)}</span><strong>${num.format(quantity*view.mult)} ${esc(unit)}</strong></li>`).join('')}</ul><p class="tip">Для половины яйца взбейте целое и отмерьте половину.</p></div><div><h3>Приготовление</h3><ol class="instructions">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="serve"><strong>Подача.</strong> ${esc(r.serve)}</p></div></div></div></article>`}
-function openRecipe(id, {keep=false, focus=true}={}){const r=byId.get(id);if(!r)return;view.open=id;focusId=id;if(!keep)view.mult=1;
- const wide=media.matches&&typeof dialog.showModal==='function';const target=wide?side:get('dialogContent');
+function openRecipe(id, {keep=false, focus=true,daily=false}={}){const r=byId.get(id);if(!r)return;view.open=id;focusId=id;if(!keep){view.mult=1;openingDaily=daily;}
+ const wide=!openingDaily&&media.matches&&typeof dialog.showModal==='function';const target=wide?side:get('dialogContent');
  target.innerHTML=detail(r);
  $('.is-current')?.classList.remove('is-current');document.querySelector(`[data-id="${id}"]`)?.classList.add('is-current');
  if(wide){get("dialogContent").replaceChildren();if(dialog.open)dialog.close();document.body.classList.remove('modal-open');combo.classList.add('duo');side.hidden=false;if(!keep){side.scrollTop=0;const top=side.getBoundingClientRect().top;if(top>innerHeight-130||top<0)results.scrollIntoView({block:'start'});}}
@@ -57,30 +58,85 @@ if(media.addEventListener)media.addEventListener('change',()=>view.open&&openRec
 dialog.addEventListener('cancel',e=>{e.preventDefault();closeRecipe()});dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeRecipe();}});
 get('filters').innerHTML=filterNames.map(f=>`<button type="button" class="chip" data-filter="${f}" aria-pressed="${f===view.filter}">${f}</button>`).join('');
 get('edition').innerHTML=`${recipes.length} РЕЦЕПТОВ<br><span>В ЭТОМ ВЫПУСКЕ</span>`;
-get('searchForm').addEventListener('submit',e=>e.preventDefault());
-get('search').addEventListener('input',e=>{view.query=e.target.value;view.page=1;render()});
-get('clearSearch').addEventListener('click',()=>{view.query='';view.page=1;get('search').value='';render();get('search').focus()});
+const dock=get('bottomLayer'), searchBox=get('quickSearch'), search=get('search'), dockSearch=get('dockSearch');
+function showSearch(show,restore=false){
+ searchBox.hidden=!show;dock.classList.toggle('search-open',show);dockSearch.setAttribute('aria-expanded',String(show));
+ if(show){setNetworkNotice(false);search.focus();}else if(restore)dockSearch.focus();
+}
+function changeQuery(value){view.query=value;view.page=1;render();}
+get('searchForm').addEventListener('submit',e=>{e.preventDefault();showSearch(false);jump();});
+search.addEventListener('input',e=>changeQuery(e.target.value));
+get('clearSearch').addEventListener('click',()=>{search.value='';changeQuery('');search.focus();});
+get('removeQuery').addEventListener('click',()=>{search.value='';changeQuery('');get('catalog').focus({preventScroll:true});});
 get('sort').addEventListener('change',e=>{view.sort=e.target.value;view.page=1;render()});
-get('favToggle').addEventListener('click',()=>reset(!view.onlyFav));
-for(const link of [get('nav-catalog'),get('hero-link')])link.addEventListener('click',e=>{e.preventDefault();reset()});
+dockSearch.addEventListener('click',()=>showSearch(searchBox.hidden,true));get('dismissSearch').addEventListener('click',()=>showSearch(false,true));
+get('dockCatalog').addEventListener('click',()=>{showSearch(false);reset()});
+get('favToggle').addEventListener('click',()=>{showSearch(false);reset(!view.onlyFav)});
+for(const link of [get('nav-catalog'),get('hero-link')])link.addEventListener('click',e=>{e.preventDefault();showSearch(false);reset()});
 get('up').addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:'auto'})});
+if(window.visualViewport){const fit=()=>{const v=window.visualViewport;dock.style.setProperty('--keyboard-gap',`${v.scale===1?Math.max(0,innerHeight-v.height-v.offsetTop):0}px`);};visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);fit();}
+const dailyIds=['milk-blue','kefir-plain','butter-apple','ricotta-rasp','oat-banana','saltcorn-scallion','coconut-pumpkin','buckwheat-poppy','saltkefir-mushroom','milk-cherry','chickpea-carrot','rye-pepper','yogurt-pear','whole-dates','oatmilk-cocoa','potato-spinach','ricotta-plain','coconut-cranberry'];
+const dailyPool=dailyIds.map(id=>byId.get(id)).filter(Boolean);let dailyDay='';
+function daily(){
+ const d=new Date(),date=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');if(date===dailyDay||!dailyPool.length)return;dailyDay=date;
+ let stored=null;try{stored=JSON.parse(localStorage.getItem('stopka.daily.v1')||'null');}catch{}
+ // Shuffle a local-date seed for a deterministic fallback across reloads without storage.
+ let hash=2166136261;for(const ch of date)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+ const choice=stored?.date===date?dailyPool.find(r=>r.id===stored.id):null;
+ let r=choice;
+ if(!r){const pool=dailyPool.filter(item=>item.id!==stored?.id);r=pool[Math.floor(Math.random()*pool.length)]||dailyPool[(hash>>>0)%dailyPool.length];}
+ try{localStorage.setItem('stopka.daily.v1',JSON.stringify({date,id:r.id}));}catch{}
+ const el=get('daily');el.innerHTML=`<figure>${art(r,false)}</figure><div><div class="eyebrow"><span></span> РЕКОМЕНДАЦИЯ ДНЯ</div><h2 id="daily-title">${esc(r.name)}</h2><p>${esc(r.description)}</p><div class="meta">${meta(r)}</div></div><div class="daily-actions"><button class="daily-open" type="button" data-open="${r.id}" data-daily>Открыть рецепт ${icons('arrow')}</button>${bookmark(r)}</div>`;el.hidden=false;
+}
+daily();setInterval(daily,60_000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)daily()});
 let promptEvent=null;const install=get('install'), installDialog=get('installDialog');
 if(location.hostname!=='appassets.androidplatform.net'&&['http:','https:'].includes(location.protocol)&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)install.hidden=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;install.hidden=false});
 addEventListener('appinstalled',()=>{install.hidden=true;promptEvent=null});
 install.addEventListener('click',async()=>{if(promptEvent){const event=promptEvent;promptEvent=null;await event.prompt();}else if(typeof installDialog.showModal==='function')installDialog.showModal()});
 get('closeInstall').addEventListener('click',()=>installDialog.close());
-if(location.hostname!=='appassets.androidplatform.net'&&'serviceWorker' in navigator&&['https:','http:'].includes(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const webBuild=location.hostname!=='appassets.androidplatform.net'&&['https:','http:'].includes(location.protocol);
+const notice=get('networkNotice'), badge=get('offlineBadge'), status=get('networkStatus'), retry=get('networkRetry');
+let connection=null, pendingConnection=null, useCache=false, recheck=0;
+function networkText(){get('networkMessage').textContent=useCache?'Открыта сохранённая копия. Рецепты, поиск и избранное доступны без интернета.':'Эта страница уже открыта. Для первого полного сохранения каталога понадобится связь.';}
+function setNetworkNotice(open){notice.hidden=!open;badge.hidden=connection!==false||open;if(open)networkText();}
+function setConnection(online,reopen=false){
+ const changed=connection!==online;connection=online;
+ if(online){if(changed&&connection===true){setNetworkNotice(false);if(status.textContent)status.textContent='Связь с сервером восстановлена.';}} 
+ else {if(changed||reopen){if(!searchBox.hidden)badge.hidden=false;else setNetworkNotice(true);}status.textContent='Нет связи с сервером.';}
+}
+async function probe(reopen=false){
+ if(!webBuild)return;if(navigator.onLine===false){setConnection(false,reopen);return;}
+ if(pendingConnection)return pendingConnection;
+ retry.disabled=true;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3800);
+ pendingConnection=(async()=>{try{const url=new URL('connection.json',location.href);url.searchParams.set('_',Date.now());const r=await fetch(url,{cache:'no-store',signal:controller.signal});if(!r.ok||((await r.json()).app!=='stopka'))throw Error('offline');setConnection(true);}catch{setConnection(false,reopen);}finally{clearTimeout(timeout);retry.disabled=false;pendingConnection=null;}})();return pendingConnection;
+}
+if(webBuild){
+ get('networkDismiss').addEventListener('click',()=>{setNetworkNotice(false);badge.focus();});
+ badge.addEventListener('click',()=>{showSearch(false);setNetworkNotice(true);retry.focus();});
+ retry.addEventListener('click',()=>probe(true));
+ const checkSoon=()=>{clearTimeout(recheck);recheck=setTimeout(()=>probe(),650);};
+ addEventListener('online',()=>{if(pendingConnection)pendingConnection.then(checkSoon);else checkSoon();});addEventListener('offline',()=>setConnection(false));
+ addEventListener('focus',()=>probe());document.addEventListener('visibilitychange',()=>{if(!document.hidden)probe();});
+ let lastProbe=0;
+ setInterval(()=>{const now=Date.now(),period=connection===false?2500:30000;if(!document.hidden&&now-lastProbe>=period){lastProbe=now;probe();}},1250);
+ if('serviceWorker' in navigator){
+  const ready=async()=>{if(!('caches' in window))return;try{const saved=await caches.match(new URL('./',location.href));useCache=Boolean(saved);if(!notice.hidden)networkText();}catch{}};
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(ready).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',ready);
+ }
+ probe();
+}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.filter){view.filter=b.dataset.filter;view.page=1;render();}
  else if(b.hasAttribute('data-reset'))reset();
  else if(b.dataset.page&&!b.disabled){closeRecipe(false);view.page=+b.dataset.page;render();jump();}
- else if(b.dataset.open)openRecipe(b.dataset.open);
+ else if(b.dataset.open){showSearch(false);openRecipe(b.dataset.open,{daily:b.hasAttribute('data-daily')});}
  else if(b.hasAttribute('data-close'))closeRecipe();
- else if(b.dataset.mult&&view.open){view.mult=+b.dataset.mult;openRecipe(view.open,{keep:true,focus:false});(media.matches?side:dialog).querySelector(`[data-mult="${view.mult}"]`)?.focus({preventScroll:true});}
- else if(b.dataset.save){const id=b.dataset.save;if(saves.has(id))saves.delete(id);else saves.add(id);try{localStorage.setItem('stopka.saved.v1',JSON.stringify([...saves]));}catch{}if(view.onlyFav){render();}else{favorites();for(const save of document.querySelectorAll(`[data-save="${id}"]`)){save.setAttribute('aria-pressed',String(saves.has(id)));save.setAttribute('aria-label',`${saves.has(id)?'Убрать из избранного':'В избранное'}: ${byId.get(id).name}`);}}}
+ else if(b.dataset.mult&&view.open){view.mult=+b.dataset.mult;openRecipe(view.open,{keep:true,focus:false});(media.matches&&!openingDaily?side:dialog).querySelector(`[data-mult="${view.mult}"]`)?.focus({preventScroll:true});}
+ else if(b.dataset.save){const id=b.dataset.save;if(saves.has(id))saves.delete(id);else saves.add(id);try{localStorage.setItem('stopka.saved.v1',JSON.stringify([...saves]));}catch{}if(view.onlyFav)render();else favorites();for(const save of document.querySelectorAll(`[data-save="${id}"]`)){save.setAttribute('aria-pressed',String(saves.has(id)));save.setAttribute('aria-label',`${saves.has(id)?'Убрать из избранного':'В избранное'}: ${byId.get(id).name}`);}}
 });
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&!installDialog.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();get('search').focus();}if(e.key==='Escape'&&view.open&&!dialog.open&&!installDialog.open)closeRecipe();});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&!installDialog.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,[contenteditable=true]')){e.preventDefault();showSearch(true);}if(e.key==='Escape'&&!searchBox.hidden){showSearch(false,true);return;}if(e.key==='Escape'&&view.open&&!dialog.open&&!installDialog.open)closeRecipe();});
 render();
 })();
